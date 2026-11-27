@@ -21,14 +21,14 @@
 }
 
 body {
-  background-color: #f7f4d5;
-  color: #0a3323;
+  background-color: var(--ags-surface-page);
+  color: var(--ags-text-primary);
   font-family: var(--ion-font-family);
 }
 
 ion-content {
-  --background: linear-gradient(160deg, #f7f4d5 0%, #eff2df 55%, #e5eed5 100%);
-  --color: #0a3323;
+  --background: var(--ags-surface-page);
+  --color: var(--ags-text-primary);
 }
 
 /* Scrollbar estilizada con la paleta */

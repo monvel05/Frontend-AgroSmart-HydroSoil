@@ -5,7 +5,7 @@
       <div class="brand-badge">UTC • Ingeniería en Tecnologías / Desarrollo de Software</div>
       <h1>AgroSmart <span>Hydro-Soil</span></h1>
       <p class="subtitle">
-        Sistema Integral para la Gestión y Optimización de Riegos Agrícolas (Rodado e Hidropónico)
+        {{ ui.t('app.subtitle') }}
       </p>
 
       <div class="feature-list">
@@ -45,14 +45,71 @@
     <div class="form-panel">
       <div class="form-card">
         <div class="form-header">
-          <span class="pill-tag">Acceso Seguro al Sistema</span>
-          <h2>Iniciar Sesión</h2>
-          <p>Ingresa con tu cuenta de agricultor o selecciona un perfil de demostración.</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.6rem;">
+            <span class="pill-tag" style="margin-bottom:0;">{{ ui.t('login.badge') }}</span>
+            <div style="display:flex;gap:0.35rem;">
+              <button type="button" class="pref-chip" (click)="toggleTheme()">
+                {{ ui.theme === 'dark' ? '☀️ ' + ui.t('theme.light') : '🌙 ' + ui.t('theme.dark') }}
+              </button>
+              <button type="button" class="pref-chip" (click)="toggleLang()">
+                🌐 {{ ui.t('lang.label') }}
+              </button>
+            </div>
+          </div>
+          <h2>{{ modo === 'login' ? ui.t('login.title') : ui.t('login.registerTitle') }}</h2>
+          <p>
+            {{ modo === 'login' ? ui.t('login.desc') : ui.t('login.registerDesc') }}
+          </p>
+          <div class="auth-tabs" style="display:flex;gap:0.5rem;margin-top:0.85rem;">
+            <button
+              type="button"
+              (click)="cambiarModo('login')"
+              [style.background]="modo === 'login' ? '#0a3323' : '#e5eed5'"
+              [style.color]="modo === 'login' ? '#f7f4d5' : '#0a3323'"
+              style="flex:1;padding:0.5rem;border-radius:10px;border:1px solid #8fb99a;font-weight:700;cursor:pointer;"
+            >
+              {{ ui.t('login.tabLogin') }}
+            </button>
+            <button
+              type="button"
+              (click)="cambiarModo('register')"
+              [style.background]="modo === 'register' ? '#0a3323' : '#e5eed5'"
+              [style.color]="modo === 'register' ? '#f7f4d5' : '#0a3323'"
+              style="flex:1;padding:0.5rem;border-radius:10px;border:1px solid #8fb99a;font-weight:700;cursor:pointer;"
+            >
+              {{ ui.t('login.tabRegister') }}
+            </button>
+          </div>
         </div>
 
-        <form (ngSubmit)="iniciarSesion()" class="login-form">
+        <form (ngSubmit)="modo === 'login' ? iniciarSesion() : registrarCuenta()" class="login-form">
+          <div class="input-group" *ngIf="modo === 'register'">
+            <label for="nombre">{{ ui.t('login.name') }}</label>
+            <input
+              id="nombre"
+              type="text"
+              [(ngModel)]="nombre"
+              name="nombre"
+              placeholder="Ej. Ing. Laura Gómez"
+              required
+            />
+          </div>
+
+          <div class="input-group" *ngIf="modo === 'register'">
+            <label for="rol">{{ ui.t('login.role') }}</label>
+            <select
+              id="rol"
+              [(ngModel)]="rol"
+              name="rol"
+              style="padding:0.8rem 1rem;border-radius:12px;border:1.5px solid #c2b08a;background:var(--ags-surface-input);color:var(--ags-text-primary);font-size:0.95rem;"
+            >
+              <option value="Administradora de Riego e IA">Administrador de Riego e IA</option>
+              <option value="Operador de Campo y Fitosanidad">Operador de Campo y Fitosanidad</option>
+            </select>
+          </div>
+
           <div class="input-group">
-            <label for="email">Correo Electrónico</label>
+            <label for="email">{{ ui.t('login.email') }}</label>
             <input
               id="email"
               type="email"
@@ -64,7 +121,7 @@
           </div>
 
           <div class="input-group">
-            <label for="password">Contraseña</label>
+            <label for="password">{{ ui.t('login.password') }}</label>
             <input
               id="password"
               type="password"
@@ -80,12 +137,18 @@
           </div>
 
           <button type="submit" class="btn-primary-login" [disabled]="cargando">
-            {{ cargando ? 'Autenticando...' : 'Entrar al Panel de Control' }}
+            {{
+              cargando
+                ? ui.t('login.processing')
+                : modo === 'login'
+                  ? ui.t('login.submitLogin')
+                  : ui.t('login.submitRegister')
+            }}
           </button>
         </form>
 
         <div class="quick-access">
-          <span class="quick-label">Cuentas de prueba preconfiguradas (1-clic):</span>
+          <span class="quick-label">{{ ui.t('login.quickLabel') }}</span>
           <div class="quick-buttons">
             <button type="button" class="btn-quick" (click)="accesoRapido('admin')">
               <strong>Ing. Monserrat (Admin IA)</strong>

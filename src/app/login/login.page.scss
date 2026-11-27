@@ -17,7 +17,25 @@
   justify-content: center;
 
   @media (max-width: 920px) {
-    padding: 2rem 1.5rem;
+    padding: 0.75rem 1rem 2rem;
+
+    h1 {
+      font-size: 1.75rem;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-list {
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+
+    .palette-bar {
+      display: none;
+    }
   }
 
   .brand-badge {
@@ -126,19 +144,37 @@
   background: rgba(247, 244, 213, 0.04);
 
   @media (max-width: 920px) {
-    padding: 1.5rem;
+    order: -1;
+    padding: 1.25rem 1rem 0.75rem;
+    align-items: flex-start;
   }
 }
 
 .form-card {
   width: 100%;
   max-width: 440px;
-  background: #f7f4d5;
-  color: #0a3323;
+  background: var(--ags-surface-soft);
+  color: var(--ags-text-primary);
   border-radius: 22px;
   padding: 2.25rem;
   box-shadow: 0 20px 45px rgba(5, 22, 15, 0.42);
-  border: 1px solid #d9c9a8;
+  border: 1px solid var(--ags-border-color);
+
+  @media (max-width: 540px) {
+    padding: 1.45rem 1.2rem;
+    border-radius: 18px;
+  }
+
+  .pref-chip {
+    padding: 0.25rem 0.6rem;
+    border-radius: 99px;
+    border: 1px solid var(--ags-border-color);
+    background: var(--ags-surface-card);
+    color: var(--ags-text-primary);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
   .form-header {
     margin-bottom: 1.5rem;
@@ -159,13 +195,13 @@
       margin: 0 0 0.35rem;
       font-size: 1.65rem;
       font-weight: 800;
-      color: #0a3323;
+      color: var(--ags-text-primary);
     }
 
     p {
       margin: 0;
       font-size: 0.88rem;
-      color: #7b6f56;
+      color: var(--ags-text-muted);
     }
   }
 }
@@ -183,15 +219,15 @@
     label {
       font-size: 0.83rem;
       font-weight: 700;
-      color: #1b4d37;
+      color: var(--ags-text-primary);
     }
 
     input {
       padding: 0.8rem 1rem;
       border-radius: 12px;
-      border: 1.5px solid #c2b08a;
-      background: #ffffff;
-      color: #0a3323;
+      border: 1.5px solid var(--ags-border-color);
+      background: var(--ags-surface-input);
+      color: var(--ags-text-primary);
       font-size: 0.95rem;
       outline: none;
       transition: border-color 0.2s;
@@ -222,11 +258,21 @@
     font-size: 0.98rem;
     font-weight: 700;
     cursor: pointer;
-    transition: transform 0.15s, opacity 0.15s;
+    touch-action: manipulation;
+    transition: transform 0.12s, opacity 0.15s;
 
-    &:hover {
+    &:hover:not(:disabled) {
       opacity: 0.95;
       transform: translateY(-1px);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
   }
 }

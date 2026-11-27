@@ -73,4 +73,25 @@
   --ion-background-color: #f9f7e8;
   --ion-text-color: #0a3323;
   --ion-font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  // Variables semánticas Claro/Oscuro
+  --ags-surface-page: #f7f4d5;
+  --ags-surface-card: #ffffff;
+  --ags-surface-soft: #f7f4d5;
+  --ags-surface-input: #faf9f0;
+  --ags-border-color: #d9c9a8;
+  --ags-text-primary: #0a3323;
+  --ags-text-muted: #7b6f56;
+}
+
+[data-theme='dark'] {
+  --ion-background-color: #091a13;
+  --ion-text-color: #e8f1e8;
+  --ags-surface-page: #091a13;
+  --ags-surface-card: #10261d;
+  --ags-surface-soft: #163327;
+  --ags-surface-input: #0c1f17;
+  --ags-border-color: #29523f;
+  --ags-text-primary: #eaf3ea;
+  --ags-text-muted: #a6c0af;
 }

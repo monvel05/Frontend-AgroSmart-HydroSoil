@@ -19,8 +19,8 @@
         >
           <span class="nav-dot"></span>
           <div>
-            <strong>Dashboard y Sensores</strong>
-            <small>Telemetría pH, EC, Humedad</small>
+            <strong>{{ ui.t('nav.dashboard') }}</strong>
+            <small>{{ ui.t('nav.dashboardSub') }}</small>
           </div>
         </button>
 
@@ -32,8 +32,8 @@
         >
           <span class="nav-dot"></span>
           <div>
-            <strong>Riegos Manuales e IA</strong>
-            <small>Previsión y Fertirriego A/B</small>
+            <strong>{{ ui.t('nav.riegos') }}</strong>
+            <small>{{ ui.t('nav.riegosSub') }}</small>
           </div>
         </button>
 
@@ -45,8 +45,8 @@
         >
           <span class="nav-dot"></span>
           <div>
-            <strong>Bitácoras y Plagas (IA)</strong>
-            <small>Minería de Texto NLP</small>
+            <strong>{{ ui.t('nav.bitacoras') }}</strong>
+            <small>{{ ui.t('nav.bitacorasSub') }}</small>
           </div>
         </button>
 
@@ -58,26 +58,31 @@
         >
           <span class="nav-dot"></span>
           <div>
-            <strong>Circuitos IoT (ESP32)</strong>
-            <small>Áreas de Riego y Seguridad</small>
+            <strong>{{ ui.t('nav.circuitos') }}</strong>
+            <small>{{ ui.t('nav.circuitosSub') }}</small>
           </div>
         </button>
       </nav>
 
-      <!-- Estado de Conexión y Modelos de Colab -->
+      <!-- Preferencias Tema Claro/Oscuro e Idioma ES/EN -->
+      <div class="pref-bar">
+        <button type="button" class="btn-pref" (click)="toggleTheme()">
+          {{ ui.theme === 'dark' ? '☀️ ' + ui.t('theme.light') : '🌙 ' + ui.t('theme.dark') }}
+        </button>
+        <button type="button" class="btn-pref" (click)="toggleLang()">
+          🌐 {{ ui.t('lang.label') }}
+        </button>
+      </div>
+
+      <!-- Estado de Conexión -->
       <div class="sidebar-status" *ngIf="dashboardData">
         <div class="status-pill" [class.online]="agroService.backendConnected">
           <span class="pulse"></span>
-          {{ agroService.backendConnected ? 'FastAPI Conectado' : 'Modo Local Respaldo' }}
+          {{ agroService.backendConnected ? ui.t('status.online') : ui.t('status.offline') }}
         </div>
         <p class="db-text">{{ dashboardData.database_status }}</p>
-        <div class="ia-mini-box">
-          <strong>Entorno Modelos Colab:</strong>
-          <span>• NLP Plagas: Listo</span>
-          <span>• IA Riego: Listo</span>
-        </div>
-        <button type="button" class="btn-seed" (click)="restaurarDatosPrueba()">
-          Restaurar Datos de Prueba (Seed)
+        <button type="button" class="btn-seed" *ngIf="esUsuarioDemo" (click)="restaurarDatosPrueba()">
+          {{ ui.t('btn.seed') }}
         </button>
       </div>
 
@@ -86,45 +91,77 @@
           <strong>{{ usuario.nombre }}</strong>
           <small>{{ usuario.agricultor_id }} • {{ usuario.rol }}</small>
         </div>
-        <button type="button" class="btn-logout" (click)="cerrarSesion()">Salir</button>
+        <button type="button" class="btn-logout" (click)="cerrarSesion()">{{ ui.t('btn.logout') }}</button>
       </div>
     </aside>
 
     <!-- CONTENIDO PRINCIPAL -->
     <main class="main-area">
+      <!-- BARRA SUPERIOR MÓVIL (Visible <= 1024px) -->
+      <div class="mobile-header">
+        <div class="mobile-brand">
+          <span class="mobile-logo">AH</span>
+          <div>
+            <strong>AgroSmart Hydro-Soil</strong>
+            <small *ngIf="usuario">{{ usuario.agricultor_id }} • {{ usuario.nombre }}</small>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.35rem;">
+          <button type="button" class="btn-mobile-pref" (click)="toggleTheme()" [title]="ui.t('theme.dark')">
+            {{ ui.theme === 'dark' ? '☀️' : '🌙' }}
+          </button>
+          <button type="button" class="btn-mobile-pref" (click)="toggleLang()">
+            {{ ui.t('lang.label') }}
+          </button>
+          <button type="button" class="btn-mobile-pref" (click)="abrirAyuda(vistaActiva)" [title]="ui.t('help.btn')">
+            ?
+          </button>
+          <button type="button" class="btn-mobile-logout" (click)="cerrarSesion()">{{ ui.t('btn.logout') }}</button>
+        </div>
+      </div>
+
       <!-- Notificación flotante -->
       <div class="toast-banner" *ngIf="mensajeToast">
         <span>{{ mensajeToast }}</span>
         <button type="button" (click)="mensajeToast = ''">✕</button>
       </div>
 
+      <!-- Indicador de carga inicial -->
+      <div class="toast-banner" *ngIf="cargandoDatos && !dashboardData">
+        <span>Sincronizando datos de tu cuenta con MongoDB Atlas...</span>
+      </div>
+
+        <!-- Aviso de sensores físicos ESP32 desconectados -->
+      <div
+        class="toast-banner"
+        style="background:#fff7e6;color:#7a4f01;border-left-color:#d99b26;"
+        *ngIf="dashboardData && !tieneEsp32EnLinea"
+      >
+        <span>{{ ui.t('esp.offlineBanner') }}</span>
+      </div>
+
       <!-- CABECERA SUPERIOR CON FILTROS DE CIRCUITO Y CULTIVO -->
       <header class="topbar">
         <div>
-          <h1>
-            <ng-container *ngIf="vistaActiva === 'dashboard'">
-              Dashboard de Telemetría Hídrica y Ambiental
-            </ng-container>
-            <ng-container *ngIf="vistaActiva === 'riegos'">
-              Configuración de Riegos Manuales y Previsión con IA
-            </ng-container>
-            <ng-container *ngIf="vistaActiva === 'bitacoras'">
-              Bitácoras de Campo y Detección de Plagas (Minería de Texto)
-            </ng-container>
-            <ng-container *ngIf="vistaActiva === 'circuitos'">
-              Gestión Multi-Circuito IoT (ESP32) y Seguridad en Campo
-            </ng-container>
-          </h1>
-          <p class="top-subtitle">
-            Monitoreo sincronizado con las 4 colecciones de MongoDB y adaptadores para modelos de Google Colab.
-          </p>
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+            <h1>{{ ui.t('header.' + vistaActiva) }}</h1>
+            <button
+              type="button"
+              class="btn-help-icon"
+              (click)="abrirAyuda(vistaActiva)"
+              [title]="ui.t('help.btn')"
+            >
+              ? {{ ui.t('help.btn') }}
+            </button>
+          </div>
+          <p class="top-subtitle">{{ ui.t('header.subtitle') }}</p>
         </div>
 
         <div class="filter-controls">
           <div class="filter-field">
-            <label>Circuito ESP32 / Área:</label>
+            <label>{{ ui.t('filter.circuit') }}</label>
             <select [(ngModel)]="filtroDispositivo" (change)="cargarDatos()">
-              <option value="todos">Todos los circuitos ({{ circuitos.length }})</option>
+              <option value="todos">{{ ui.t('filter.allCircuits') }} ({{ circuitos.length }})</option>
               <option *ngFor="let c of circuitos" [value]="c.dispositivo_id">
                 {{ c.dispositivo_id }} — {{ c.sector_id }}
               </option>
@@ -132,13 +169,23 @@
           </div>
 
           <div class="filter-field">
-            <label>Sistema de Cultivo:</label>
+            <label>{{ ui.t('filter.crop') }}</label>
             <select [(ngModel)]="filtroCultivo" (change)="cargarDatos()">
-              <option value="todos">Rodado + Hidropónico</option>
-              <option value="rodado">Riego Rodado (Suelo)</option>
-              <option value="hidroponico">Hidropónico (Sustrato/NFT)</option>
+              <option value="todos">{{ ui.t('filter.allCrops') }}</option>
+              <option value="rodado">{{ ui.t('filter.rodado') }}</option>
+              <option value="hidroponico">{{ ui.t('filter.hidro') }}</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            class="btn-outline-sm"
+            style="align-self:flex-end;height:38px;"
+            [disabled]="cargandoDatos"
+            (click)="refrescarEstadoEsp32()"
+          >
+            {{ cargandoDatos ? (ui.lang === 'en' ? 'Checking...' : 'Verificando...') : (ui.lang === 'en' ? '↻ Refresh ESP32' : '↻ Refrescar ESP32') }}
+          </button>
         </div>
       </header>
 
@@ -149,79 +196,99 @@
         <!-- Tarjetas de Resumen General -->
         <div class="kpi-grid">
           <div class="kpi-card primary">
-            <span class="kpi-label">Circuitos ESP32 Registrados</span>
+            <span class="kpi-label">{{ ui.t('kpi.circuits') }}</span>
             <strong class="kpi-value">{{ dashboardData.resumen.total_circuitos }}</strong>
-            <small>{{ dashboardData.resumen.valvulas_abiertas }} electroválvulas abiertas ahora</small>
+            <small>{{ dashboardData.resumen.valvulas_abiertas }} {{ ui.t('kpi.circuitsSub') }}</small>
           </div>
 
           <div class="kpi-card midnight">
-            <span class="kpi-label">Rutinas de Riego Activas</span>
+            <span class="kpi-label">{{ ui.t('kpi.routines') }}</span>
             <strong class="kpi-value">{{ dashboardData.resumen.rutinas_activas }}</strong>
-            <small>Optimizadas por IA y manuales</small>
+            <small>{{ ui.t('kpi.routinesSub') }}</small>
           </div>
 
           <div class="kpi-card rosy">
-            <span class="kpi-label">Alertas de Plagas (NLP)</span>
+            <span class="kpi-label">{{ ui.t('kpi.plagues') }}</span>
             <strong class="kpi-value">{{ dashboardData.resumen.alertas_plagas_activas }}</strong>
-            <small>Urgencia Alta / Crítica en bitácoras</small>
+            <small>{{ ui.t('kpi.plaguesSub') }}</small>
           </div>
 
           <div class="kpi-card moss">
-            <span class="kpi-label">Intentos No Autorizados</span>
+            <span class="kpi-label">{{ ui.t('kpi.intrusions') }}</span>
             <strong class="kpi-value">{{ dashboardData.resumen.intentos_no_autorizados_totales }}</strong>
-            <small>Protección de válvulas por Token</small>
+            <small>{{ ui.t('kpi.intrusionsSub') }}</small>
           </div>
         </div>
 
-        <!-- Telemetría en Tiempo Real de la Última Lectura (`lecturas_sensores`) -->
+        <!-- Telemetría en Tiempo Real de la Última Lectura -->
         <div class="card-block" *ngIf="dashboardData.ultima_lectura as ul">
           <div class="card-header-row">
             <div>
-              <span class="section-tag">Colección: lecturas_sensores</span>
               <h3>
-                Variables Hídricas Actuales — {{ ul.ubicacion.sector }} ({{ ul.dispositivo_id }})
+                {{ ui.t('dash.varsTitle') }} — {{ ul.ubicacion.sector }} ({{ ul.dispositivo_id }})
               </h3>
             </div>
             <span class="cultivo-badge" [class.hidro]="ul.tipo_cultivo === 'hidroponico'">
-              Cultivo {{ ul.tipo_cultivo | uppercase }}
+              {{ ui.t('dash.crop') }} {{ ul.tipo_cultivo | uppercase }}
             </span>
           </div>
 
           <div class="sensor-gauges">
             <div class="gauge-item">
-              <span class="gauge-title">Humedad del Suelo / Sustrato</span>
+              <span class="gauge-title">{{ ui.t('dash.moisture') }}</span>
               <div class="gauge-number midnight-text">{{ ul.lecturas.humedad_suelo }}%</div>
               <div class="progress-bar">
                 <div class="fill midnight-fill" [style.width.%]="ul.lecturas.humedad_suelo"></div>
               </div>
-              <small>Rango óptimo: 45% - 80%</small>
+              <small>{{ ui.t('dash.moistureOpt') }}</small>
             </div>
 
             <div class="gauge-item">
-              <span class="gauge-title">Potencial de Hidrógeno (pH)</span>
+              <span class="gauge-title">{{ ui.t('dash.ph') }}</span>
               <div class="gauge-number moss-text">{{ ul.lecturas.ph }}</div>
               <div class="progress-bar">
                 <div class="fill moss-fill" [style.width.%]="(ul.lecturas.ph / 14) * 100"></div>
               </div>
-              <small>Rango óptimo: 5.5 - 6.8</small>
+              <small>{{ ui.t('dash.phOpt') }}</small>
             </div>
 
             <div class="gauge-item">
-              <span class="gauge-title">Electroconductividad (EC)</span>
+              <span class="gauge-title">{{ ui.t('dash.ec') }}</span>
               <div class="gauge-number primary-text">{{ ul.lecturas.electroconductividad }} <small>mS/cm</small></div>
               <div class="progress-bar">
                 <div class="fill primary-fill" [style.width.%]="(ul.lecturas.electroconductividad / 4) * 100"></div>
               </div>
-              <small>Nutrientes disueltos en solución</small>
+              <small>{{ ui.t('dash.ecSub') }}</small>
             </div>
 
             <div class="gauge-item">
-              <span class="gauge-title">Evaporación Predicha (Red Neuronal)</span>
+              <span class="gauge-title">{{ ui.t('dash.evap') }}</span>
               <div class="gauge-number rosy-text">{{ ul.lecturas.evaporacion_predicha }} <small>mm/día</small></div>
               <div class="progress-bar">
                 <div class="fill rosy-fill" [style.width.%]="(ul.lecturas.evaporacion_predicha / 8) * 100"></div>
               </div>
-              <small>Estimación del Modelo IA de Riego</small>
+              <small>{{ ui.t('dash.evapSub') }}</small>
+            </div>
+
+            <div class="gauge-item" *ngIf="ul.lecturas.temperatura_amb !== undefined">
+              <span class="gauge-title">{{ ui.lang === 'en' ? 'Ambient Temp (DHT11)' : 'Temp. Ambiente (DHT11)' }}</span>
+              <div class="gauge-number midnight-text">{{ ul.lecturas.temperatura_amb }} <small>°C</small></div>
+              <div class="progress-bar">
+                <div class="fill midnight-fill" [style.width.%]="(ul.lecturas.temperatura_amb / 50) * 100"></div>
+              </div>
+              <small *ngIf="ul.lecturas.humedad_amb !== undefined">{{ ui.lang === 'en' ? 'Ambient Humidity' : 'Humedad Ambiental' }}: {{ ul.lecturas.humedad_amb }}%</small>
+            </div>
+
+            <div class="gauge-item" *ngIf="ul.lecturas.lluvia_detectada !== undefined">
+              <span class="gauge-title">{{ ui.lang === 'en' ? 'Rain Sensor' : 'Sensor de Lluvia' }}</span>
+              <div class="gauge-number moss-text">{{ ul.lecturas.lluvia_detectada ? (ui.lang === 'en' ? 'Rain Detected' : 'Lluvia Detectada') : (ui.lang === 'en' ? 'Dry / No Rain' : 'Seco / Sin Lluvia') }}</div>
+              <small>{{ ui.lang === 'en' ? 'Live field precipitation' : 'Precipitación en tiempo real' }}</small>
+            </div>
+
+            <div class="gauge-item" *ngIf="ul.lecturas.caudal_lpm !== undefined">
+              <span class="gauge-title">{{ ui.lang === 'en' ? 'Water Flow' : 'Caudal de Agua' }}</span>
+              <div class="gauge-number primary-text">{{ ul.lecturas.caudal_lpm }} <small>L/min</small></div>
+              <small>{{ ui.lang === 'en' ? 'Irrigation line flow rate' : 'Flujo en línea de riego' }}</small>
             </div>
           </div>
         </div>
@@ -231,12 +298,16 @@
           <div class="card-block">
             <div class="card-header-row">
               <div>
-                <span class="section-tag">Control Rápido Multi-Circuito</span>
-                <h3>Estado de Áreas de Riego (ESP32)</h3>
+                <h3>{{ ui.t('dash.zonesTitle') }}</h3>
               </div>
-              <button type="button" class="btn-outline-sm" (click)="cambiarVista('circuitos')">
-                + Agregar Circuito
-              </button>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button type="button" class="btn-outline-sm" [disabled]="cargandoDatos" (click)="refrescarEstadoEsp32()">
+                  {{ cargandoDatos ? '...' : (ui.lang === 'en' ? '↻ Refresh' : '↻ Refrescar') }}
+                </button>
+                <button type="button" class="btn-outline-sm" (click)="cambiarVista('circuitos')">
+                  {{ ui.t('dash.addCircuit') }}
+                </button>
+              </div>
             </div>
 
             <div class="circuit-quick-list">
@@ -247,18 +318,27 @@
                     {{ c.dispositivo_id }} • {{ c.sector_id }} •
                     <span class="text-emph">{{ c.tipo_cultivo | uppercase }}</span>
                   </small>
+                  <small style="display:block;opacity:0.8;margin-top:2px;">
+                    {{ ui.lang === 'en' ? 'Last signal:' : 'Última señal:' }} {{ formatearUltimoContacto(c.ultimo_heartbeat_iot) }}
+                    <span *ngIf="c.seguridad?.ip_asignada"> • IP: {{ c.seguridad.ip_asignada }}</span>
+                  </small>
                 </div>
                 <div class="circuit-actions">
+                  <span class="valve-pill" [class.open]="esp32EnLinea(c)">
+                    {{ esp32EnLinea(c) ? ui.t('dash.espOnline') : ui.t('dash.espOffline') }}
+                  </span>
                   <span class="valve-pill" [class.open]="c.valvula_abierta">
-                    {{ c.valvula_abierta ? 'VÁLVULA ABIERTA' : 'VÁLVULA CERRADA' }}
+                    {{ c.valvula_abierta ? ui.t('dash.valveOpen') : ui.t('dash.valveClosed') }}
                   </span>
                   <button
                     type="button"
                     class="btn-valve-toggle"
                     [class.close-mode]="c.valvula_abierta"
+                    [disabled]="!esp32EnLinea(c) || procesandoAccion"
+                    [title]="esp32EnLinea(c) ? 'Operar electroválvula' : 'Conecta el ESP32 físico para habilitar la válvula'"
                     (click)="toggleValvulaCircuito(c)"
                   >
-                    {{ c.valvula_abierta ? 'Cerrar Válvula' : 'Abrir Válvula' }}
+                    {{ c.valvula_abierta ? ui.t('dash.closeValve') : ui.t('dash.openValve') }}
                   </button>
                 </div>
               </div>
@@ -267,15 +347,12 @@
 
           <!-- Simulador de Telemetría ESP32 -->
           <div class="card-block">
-            <span class="section-tag">Prueba en Vivo de Sensores + IA</span>
-            <h3>Inyectar Lectura de Sensores</h3>
-            <p class="helper-text">
-              Simula el envío de datos desde un circuito ESP32 y calcula automáticamente la evaporación predicha.
-            </p>
+            <h3>{{ ui.t('dash.injectTitle') }}</h3>
+            <p class="helper-text">{{ ui.t('dash.injectDesc') }}</p>
 
             <div class="compact-form">
               <div class="form-row">
-                <label>Circuito ESP32:</label>
+                <label>{{ ui.t('dash.circuitLabel') }}</label>
                 <select [(ngModel)]="simDispositivoId">
                   <option *ngFor="let c of circuitos" [value]="c.dispositivo_id">
                     {{ c.dispositivo_id }} ({{ c.sector_id }})
@@ -284,7 +361,7 @@
               </div>
               <div class="form-row-3">
                 <div>
-                  <label>Humedad (%)</label>
+                  <label>{{ ui.t('dash.moistureInput') }}</label>
                   <input type="number" step="0.5" [(ngModel)]="simHumedad" />
                 </div>
                 <div>
@@ -292,33 +369,32 @@
                   <input type="number" step="0.1" [(ngModel)]="simPh" />
                 </div>
                 <div>
-                  <label>EC (mS/cm)</label>
+                  <label>{{ ui.t('dash.ecInput') }}</label>
                   <input type="number" step="0.05" [(ngModel)]="simEc" />
                 </div>
               </div>
               <button type="button" class="btn-solid-primary" (click)="registrarLecturaSimulada()">
-                Registrar Lectura y Predecir Evaporación
+                {{ ui.t('dash.injectBtn') }}
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Tabla de Historial de Lecturas (`lecturas_sensores`) -->
+        <!-- Tabla de Historial de Lecturas -->
         <div class="card-block">
-          <span class="section-tag">Sincronización NoSQL Cloud</span>
-          <h3>Historial Reciente de `lecturas_sensores`</h3>
+          <h3>{{ ui.t('dash.historyTitle') }}</h3>
           <div class="table-responsive">
             <table class="agro-table">
               <thead>
                 <tr>
-                  <th>Dispositivo ESP32</th>
-                  <th>Sector / Coordenadas</th>
-                  <th>Cultivo</th>
-                  <th>Humedad Suelo</th>
+                  <th>{{ ui.t('th.device') }}</th>
+                  <th>{{ ui.t('th.sector') }}</th>
+                  <th>{{ ui.t('th.crop') }}</th>
+                  <th>{{ ui.t('th.moisture') }}</th>
                   <th>pH</th>
                   <th>EC (mS/cm)</th>
-                  <th>Evaporación IA</th>
-                  <th>Timestamp</th>
+                  <th>{{ ui.t('th.evap') }}</th>
+                  <th>{{ ui.t('th.time') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -352,15 +428,12 @@
         <div class="two-col-grid">
           <!-- Panel Izquierdo: Configurar Riego Manual -->
           <div class="card-block">
-            <span class="section-tag">Control Manual de Operador</span>
-            <h3>Configurar Riego y Fertirriego Manual</h3>
-            <p class="helper-text">
-              Selecciona el circuito ESP32 del área a regar, ajusta la duración, litros de agua y mezcla de nutrientes A/B.
-            </p>
+            <h3>{{ ui.t('irr.manualTitle') }}</h3>
+            <p class="helper-text">{{ ui.t('irr.manualDesc') }}</p>
 
             <div class="compact-form">
               <div class="form-row">
-                <label>Circuito ESP32 (Área de Riego):</label>
+                <label>{{ ui.t('irr.circuitArea') }}</label>
                 <select [(ngModel)]="manualDispositivoId">
                   <option *ngFor="let c of circuitos" [value]="c.dispositivo_id">
                     {{ c.dispositivo_id }} — {{ c.sector_id }} ({{ c.tipo_cultivo }})
@@ -370,22 +443,22 @@
 
               <div class="form-row-2">
                 <div>
-                  <label>Duración (minutos)</label>
+                  <label>{{ ui.t('irr.duration') }}</label>
                   <input type="number" min="1" max="180" [(ngModel)]="manualDuracionMin" />
                 </div>
                 <div>
-                  <label>Volumen de Agua (Litros)</label>
+                  <label>{{ ui.t('irr.volume') }}</label>
                   <input type="number" step="5" [(ngModel)]="manualVolumenLitros" />
                 </div>
               </div>
 
               <div class="form-row-2">
                 <div>
-                  <label>Fertirriego: Nutriente A (ml/g)</label>
+                  <label>{{ ui.t('irr.nutA') }}</label>
                   <input type="number" min="0" [(ngModel)]="manualNutrienteA" />
                 </div>
                 <div>
-                  <label>Fertirriego: Nutriente B (ml/g)</label>
+                  <label>{{ ui.t('irr.nutB') }}</label>
                   <input type="number" min="0" [(ngModel)]="manualNutrienteB" />
                 </div>
               </div>
@@ -393,32 +466,29 @@
               <div class="form-row checkbox-row">
                 <label class="switch-label">
                   <input type="checkbox" [(ngModel)]="manualEjecutarAhora" />
-                  <span>Ejecutar inmediatamente (Abrir electroválvula del ESP32 ahora)</span>
+                  <span>{{ ui.t('irr.execNow') }}</span>
                 </label>
               </div>
 
               <div class="form-row" *ngIf="!manualEjecutarAhora">
-                <label>Fecha y Hora Programada:</label>
+                <label>{{ ui.t('irr.schedDate') }}</label>
                 <input type="text" [(ngModel)]="manualFechaProgramada" placeholder="2026-11-09T19:00:00" />
               </div>
 
               <button type="button" class="btn-solid-primary" (click)="guardarRiegoManual()">
-                {{ manualEjecutarAhora ? 'Iniciar Riego Manual Ahora' : 'Guardar Riego Manual Programado' }}
+                {{ ui.t('irr.saveManual') }}
               </button>
             </div>
           </div>
 
-          <!-- Panel Derecho: Previsión y Optimización con IA (Modelo 2) -->
+          <!-- Panel Derecho: Previsión y Optimización Inteligente -->
           <div class="card-block highlight-midnight">
-            <span class="section-tag midnight">Modelo 2 de IA (Colab / Genético + Red Neuronal)</span>
-            <h3>Previsión y Optimización Inteligente de Riego</h3>
-            <p class="helper-text">
-              Calcula automáticamente la evaporación predicha, el volumen óptimo de agua y la dosificación de Nutriente A y B.
-            </p>
+            <h3>{{ ui.t('irr.aiTitle') }}</h3>
+            <p class="helper-text">{{ ui.t('irr.aiDesc') }}</p>
 
             <div class="compact-form">
               <div class="form-row">
-                <label>Circuito a Optimizar con IA:</label>
+                <label>{{ ui.t('irr.aiCircuit') }}</label>
                 <select [(ngModel)]="iaDispositivoId">
                   <option *ngFor="let c of circuitos" [value]="c.dispositivo_id">
                     {{ c.dispositivo_id }} — {{ c.sector_id }} ({{ c.area_cobertura_m2 || 250 }} m²)
@@ -428,42 +498,40 @@
 
               <div class="form-row-3">
                 <div>
-                  <label>Humedad Actual (%)</label>
+                  <label>{{ ui.t('irr.curMoisture') }}</label>
                   <input type="number" step="0.5" [(ngModel)]="iaHumedad" />
                 </div>
                 <div>
-                  <label>pH Actual</label>
+                  <label>{{ ui.t('irr.curPh') }}</label>
                   <input type="number" step="0.1" [(ngModel)]="iaPh" />
                 </div>
                 <div>
-                  <label>EC Actual (mS/cm)</label>
+                  <label>{{ ui.t('irr.curEc') }}</label>
                   <input type="number" step="0.05" [(ngModel)]="iaEc" />
                 </div>
               </div>
 
               <button type="button" class="btn-solid-midnight" (click)="ejecutarOptimizacionIA()">
-                Generar Rutina Óptima con Modelo de IA
+                {{ ui.t('irr.runAi') }}
               </button>
 
               <div class="ia-result-banner" *ngIf="ultimaEvaporacionPredicha !== null">
-                <strong>Evaporación Predicha por IA: {{ ultimaEvaporacionPredicha }} mm/día</strong>
-                <span>Se ha agregado la nueva rutina optimizada a la colección `rutinas_riego`.</span>
+                <strong>{{ ui.t('dash.evap') }}: {{ ultimaEvaporacionPredicha }} mm/día</strong>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Listado de Rutinas (`rutinas_riego`) -->
+        <!-- Listado de Rutinas -->
         <div class="card-block">
-          <span class="section-tag">Colección: rutinas_riego</span>
-          <h3>Rutinas de Riego y Fertirriego Registradas</h3>
+          <h3>{{ ui.t('irr.listTitle') }}</h3>
 
           <div class="routines-grid">
             <div class="routine-card" *ngFor="let r of rutinas">
               <div class="routine-top">
                 <div>
                   <span class="mode-badge" [class.manual]="r.modo === 'manual'">
-                    {{ r.modo === 'manual' ? 'RIEGO MANUAL' : 'OPTIMIZADO POR IA' }}
+                    {{ r.modo === 'manual' ? ui.t('irr.modeManual') : ui.t('irr.modeAi') }}
                   </span>
                   <h4>{{ r.sector_id }}</h4>
                   <small>{{ r.dispositivo_id || 'ESP32-CIRCUITO-01' }} • {{ r.algoritmo_utilizado }}</small>
@@ -473,11 +541,11 @@
 
               <div class="routine-metrics">
                 <div>
-                  <span>Duración</span>
+                  <span>{{ ui.t('irr.lblDuration') }}</span>
                   <strong>{{ r.parametros_optimizados.duracion_minutos }} min</strong>
                 </div>
                 <div>
-                  <span>Volumen Agua</span>
+                  <span>{{ ui.t('irr.lblVolume') }}</span>
                   <strong>{{ r.parametros_optimizados.volumen_agua_litros }} L</strong>
                 </div>
                 <div>
@@ -491,7 +559,7 @@
               </div>
 
               <div class="routine-footer">
-                <small>Fecha: {{ r.fecha_programada }}</small>
+                <small>{{ ui.t('irr.lblDate') }} {{ r.fecha_programada }}</small>
                 <div class="routine-btns">
                   <button
                     type="button"
@@ -499,7 +567,7 @@
                     *ngIf="r.estado === 'Programado'"
                     (click)="actualizarEstadoRutina(r, 'En Curso')"
                   >
-                    Ejecutar Ahora
+                    {{ ui.t('irr.btnStart') }}
                   </button>
                   <button
                     type="button"
@@ -507,7 +575,15 @@
                     *ngIf="r.estado === 'En Curso' || r.estado === 'Manual Activo'"
                     (click)="actualizarEstadoRutina(r, 'Completado')"
                   >
-                    Finalizar y Cerrar Válvula
+                    {{ ui.t('irr.btnFinish') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-mini"
+                    style="background:#a96a66;color:#fff;"
+                    (click)="eliminarRutina(r)"
+                  >
+                    {{ ui.t('btn.delete') }}
                   </button>
                 </div>
               </div>
@@ -522,22 +598,19 @@
       <section *ngIf="vistaActiva === 'bitacoras'" class="view-section">
         <div class="two-col-grid">
           <div class="card-block">
-            <span class="section-tag rosy">Modelo 1 de IA — Minería de Texto (NLP)</span>
-            <h3>Redactar Reporte de Campo (`bitacoras_sensores`)</h3>
-            <p class="helper-text">
-              Escribe las observaciones del cultivo en lenguaje natural. El modelo de IA extraerá palabras clave, detectará la plaga y clasificará el nivel de urgencia.
-            </p>
+            <h3>{{ ui.t('log.writeTitle') }}</h3>
+            <p class="helper-text">{{ ui.t('log.writeDesc') }}</p>
 
             <div class="sample-chips">
-              <span>Probar ejemplos rápidos:</span>
-              <button type="button" (click)="cargarEjemploBitacora('mosca')">Ejemplo Mosca Blanca</button>
-              <button type="button" (click)="cargarEjemploBitacora('arana')">Ejemplo Araña Roja</button>
-              <button type="button" (click)="cargarEjemploBitacora('sano')">Ejemplo Cultivo Sano</button>
+              <span>{{ ui.t('log.samples') }}</span>
+              <button type="button" (click)="cargarEjemploBitacora('mosca')">{{ ui.t('log.sampleWhitefly') }}</button>
+              <button type="button" (click)="cargarEjemploBitacora('arana')">{{ ui.t('log.sampleMite') }}</button>
+              <button type="button" (click)="cargarEjemploBitacora('sano')">{{ ui.t('log.sampleHealthy') }}</button>
             </div>
 
             <div class="compact-form">
               <div class="form-row">
-                <label>Circuito / Sector Inspeccionado:</label>
+                <label>{{ ui.t('log.circuitLabel') }}</label>
                 <select [(ngModel)]="bitacoraDispositivoId">
                   <option *ngFor="let c of circuitos" [value]="c.dispositivo_id">
                     {{ c.dispositivo_id }} — {{ c.sector_id }}
@@ -546,48 +619,47 @@
               </div>
 
               <div class="form-row">
-                <label>Observación de Campo (`texto_raw`):</label>
+                <label>{{ ui.t('log.obsLabel') }}</label>
                 <textarea
                   rows="4"
                   [(ngModel)]="bitacoraTextoRaw"
                   (input)="analizarBitacoraEnVivo()"
-                  placeholder="Ej. Se observan colonias de mosca blanca en el envés de las hojas del sector norte..."
+                  [placeholder]="ui.t('log.obsPlaceholder')"
                 ></textarea>
               </div>
 
               <div class="btn-row-dual">
                 <button type="button" class="btn-outline-sm" (click)="analizarBitacoraEnVivo()">
-                  Previsualizar IA
+                  {{ ui.t('log.previewBtn') }}
                 </button>
                 <button type="button" class="btn-solid-primary" (click)="guardarBitacoraConIA()">
-                  Analizar con IA y Guardar en MongoDB
+                  {{ ui.t('log.saveBtn') }}
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Resultado en Vivo del Clasificador NLP -->
+          <!-- Resultado en Vivo del Clasificador -->
           <div class="card-block">
-            <span class="section-tag">Salida Estructurada: procesamiento_ia</span>
-            <h3>Resultado del Modelo Detector de Plagas</h3>
+            <h3>{{ ui.t('log.resultTitle') }}</h3>
 
             <div class="nlp-preview-box" *ngIf="previsualizacionIA as ia; else emptyNlp">
               <div class="nlp-row">
-                <span>Plaga Detectada:</span>
+                <span>{{ ui.t('log.plague') }}</span>
                 <strong class="plague-title">{{ ia.plaga_detectada }}</strong>
               </div>
               <div class="nlp-row">
-                <span>Nivel de Urgencia:</span>
+                <span>{{ ui.t('log.urgency') }}</span>
                 <span class="urgency-badge" [attr.data-urgency]="ia.nivel_urgencia">
                   {{ ia.nivel_urgencia | uppercase }}
                 </span>
               </div>
               <div class="nlp-row">
-                <span>Categoría Asignada:</span>
+                <span>{{ ui.t('log.category') }}</span>
                 <strong>{{ ia.categoria }}</strong>
               </div>
               <div class="nlp-row">
-                <span>Palabras Clave Extraídas:</span>
+                <span>{{ ui.t('log.keywords') }}</span>
                 <div class="keyword-list">
                   <span class="kw-chip" *ngFor="let kw of ia.palabras_clave">#{{ kw }}</span>
                 </div>
@@ -596,7 +668,7 @@
 
             <ng-template #emptyNlp>
               <div class="empty-nlp-state">
-                <p>Escribe un reporte o selecciona uno de los ejemplos rápidos para ver la extracción de entidades en tiempo real.</p>
+                <p>{{ ui.t('log.emptyNlp') }}</p>
               </div>
             </ng-template>
           </div>
@@ -604,8 +676,7 @@
 
         <!-- Historial de Bitácoras Clasificadas -->
         <div class="card-block">
-          <span class="section-tag">Colección: bitacoras_sensores</span>
-          <h3>Bitácoras Agrícolas Clasificadas por IA</h3>
+          <h3>{{ ui.t('log.historyTitle') }}</h3>
 
           <div class="bitacora-list">
             <div class="bitacora-item" *ngFor="let b of bitacoras">
@@ -613,18 +684,28 @@
                 <div>
                   <strong>{{ b.procesamiento_ia.plaga_detectada }}</strong>
                   <small>
-                    Agricultor: {{ b.agricultor_id }} • {{ b.sector_id || b.dispositivo_id }} • {{ b.fecha_registro }}
+                    {{ ui.t('log.grower') }} {{ b.agricultor_id }} • {{ b.sector_id || b.dispositivo_id }} • {{ b.fecha_registro }}
                   </small>
                 </div>
                 <span class="urgency-badge" [attr.data-urgency]="b.procesamiento_ia.nivel_urgencia">
-                  Urgencia: {{ b.procesamiento_ia.nivel_urgencia }}
+                  {{ b.procesamiento_ia.nivel_urgencia }}
                 </span>
               </div>
               <p class="raw-text">"{{ b.texto_raw }}"</p>
               <div class="bitacora-footer">
                 <span class="cat-label">{{ b.procesamiento_ia.categoria }}</span>
-                <div class="keyword-list">
-                  <span class="kw-chip" *ngFor="let kw of b.procesamiento_ia.palabras_clave">#{{ kw }}</span>
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                  <div class="keyword-list">
+                    <span class="kw-chip" *ngFor="let kw of b.procesamiento_ia.palabras_clave">#{{ kw }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-mini"
+                    style="background:#a96a66;color:#fff;padding:0.28rem 0.6rem;border-radius:7px;border:none;font-size:0.74rem;font-weight:700;cursor:pointer;"
+                    (click)="eliminarBitacora(b)"
+                  >
+                    {{ ui.t('btn.delete') }}
+                  </button>
                 </div>
               </div>
             </div>
@@ -637,65 +718,92 @@
            ==================================================================== -->
       <section *ngIf="vistaActiva === 'circuitos'" class="view-section">
         <div class="two-col-grid">
-          <!-- Formulario para Agregar un Nuevo Circuito ESP32 -->
+          <!-- Formulario para Agregar / Editar Circuito ESP32 -->
           <div class="card-block">
-            <span class="section-tag">Escalabilidad Multi-Circuito</span>
-            <h3>Registrar Nuevo Circuito de Riego (ESP32)</h3>
-            <p class="helper-text">
-              Cada circuito ESP32 cubre un área o sector independiente. Al registrarlo se genera su `token_autenticacion` único y su código `.ino` listo para flashear.
-            </p>
+            <h3>{{ editandoCircuitoId ? ui.t('cir.editTitle') : ui.t('cir.newTitle') }}</h3>
+            <p class="helper-text">{{ ui.t('cir.newDesc') }}</p>
 
             <div class="compact-form">
               <div class="form-row-2">
                 <div>
-                  <label>ID del Dispositivo ESP32</label>
-                  <input type="text" [(ngModel)]="nuevoCircuito.dispositivo_id" placeholder="ESP32-CIRCUITO-04" />
+                  <label>{{ ui.t('cir.devId') }}</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="nuevoCircuito.dispositivo_id"
+                    [disabled]="!!editandoCircuitoId"
+                    placeholder="ESP32-CIRCUITO-04"
+                  />
                 </div>
                 <div>
-                  <label>Sistema de Cultivo</label>
+                  <label>{{ ui.t('cir.cropSys') }}</label>
                   <select [(ngModel)]="nuevoCircuito.tipo_cultivo">
-                    <option value="rodado">Riego Rodado (Suelo)</option>
-                    <option value="hidroponico">Hidropónico (Sustrato / NFT)</option>
+                    <option value="rodado">{{ ui.t('filter.rodado') }}</option>
+                    <option value="hidroponico">{{ ui.t('filter.hidro') }}</option>
                   </select>
                 </div>
               </div>
 
               <div class="form-row">
-                <label>Nombre Descriptivo del Circuito</label>
+                <label>{{ ui.t('cir.name') }}</label>
                 <input type="text" [(ngModel)]="nuevoCircuito.nombre_circuito" />
               </div>
 
               <div class="form-row-3">
                 <div>
-                  <label>Sector / Área Cubierta</label>
+                  <label>{{ ui.t('cir.sector') }}</label>
                   <input type="text" [(ngModel)]="nuevoCircuito.sector_id" />
                 </div>
                 <div>
-                  <label>Área Cobertura (m²)</label>
+                  <label>{{ ui.t('cir.area') }}</label>
                   <input type="number" [(ngModel)]="nuevoCircuito.area_cobertura_m2" />
                 </div>
                 <div>
-                  <label>IP Asignada en Campo</label>
+                  <label>{{ ui.t('cir.ip') }}</label>
                   <input type="text" [(ngModel)]="nuevoCircuito.ip_asignada" />
                 </div>
               </div>
 
-              <button type="button" class="btn-solid-primary" (click)="registrarNuevoCircuito()">
-                + Agregar Circuito ESP32 y Generar Token
-              </button>
+              <div class="form-row">
+                <label>{{ ui.t('cir.sensorsLabel') }}</label>
+                <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+                  <button
+                    type="button"
+                    *ngFor="let s of catalogoSensores"
+                    (click)="toggleSensorCircuito(s.id)"
+                    [style.background]="tieneSensorCircuito(s.id) ? '#0a3323' : 'var(--ags-surface-soft)'"
+                    [style.color]="tieneSensorCircuito(s.id) ? '#f7f4d5' : 'var(--ags-text-primary)'"
+                    style="padding:0.35rem 0.65rem;border-radius:99px;border:1px solid var(--ags-border-color);font-size:0.75rem;font-weight:700;cursor:pointer;"
+                  >
+                    {{ tieneSensorCircuito(s.id) ? '✓ ' : '+ ' }}{{ ui.lang === 'en' ? s.labelEn : s.labelEs }} ({{ s.pin }})
+                  </button>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button type="button" class="btn-solid-primary" style="flex:1;" (click)="registrarNuevoCircuito()">
+                  {{ editandoCircuitoId ? ui.t('cir.saveEditBtn') : ui.t('cir.addBtn') }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-outline-sm"
+                  *ngIf="editandoCircuitoId"
+                  (click)="cancelarEdicionCircuito()"
+                >
+                  {{ ui.t('cir.cancelEditBtn') }}
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Visor de Código Arduino (.ino) para el ESP32 seleccionado -->
+          <!-- Visor de Código Arduino (.ino) -->
           <div class="card-block code-viewer-card">
             <div class="card-header-row">
               <div>
-                <span class="section-tag midnight">Integración Hardware IoT</span>
                 <h3>
                   {{
                     codigoInoSeleccionado
                       ? 'Firmware Arduino: ' + codigoInoSeleccionado.nombre_archivo
-                      : 'Generador de Código para ESP32 (.ino)'
+                      : ui.t('cir.inoDefault')
                   }}
                 </h3>
               </div>
@@ -705,16 +813,14 @@
                 class="btn-outline-sm"
                 (click)="copiarTexto(codigoInoSeleccionado.codigo_ino, 'Código Arduino .ino')"
               >
-                Copiar Código .ino
+                {{ ui.t('cir.inoCopy') }}
               </button>
             </div>
 
             <pre class="arduino-code-box" *ngIf="codigoInoSeleccionado; else selectCircuitMsg"><code>{{ codigoInoSeleccionado.codigo_ino }}</code></pre>
             <ng-template #selectCircuitMsg>
               <div class="empty-nlp-state">
-                <p>
-                  Haz clic en <strong>"Ver Código ESP32 (.ino)"</strong> en cualquiera de tus circuitos de abajo para obtener el sketch de Arduino preconfigurado con su ID y Token de seguridad.
-                </p>
+                <p>{{ ui.t('cir.inoEmpty') }}</p>
               </div>
             </ng-template>
           </div>
@@ -722,10 +828,9 @@
 
         <!-- Tarjetas de `dispositivos_seguridad` -->
         <div class="card-block">
-          <span class="section-tag">Colección: dispositivos_seguridad (Seguridad Informática)</span>
-          <h3>Circuitos ESP32 Registrados y Monitoreo de Válvulas</h3>
+          <h3>{{ ui.t('cir.listTitle') }}</h3>
 
-          <div class="circuits-grid">
+          <div class="circuits-grid" *ngIf="circuitos.length > 0; else sinCircuitosMsg">
             <div
               class="circuit-security-card"
               *ngFor="let c of circuitos"
@@ -735,7 +840,7 @@
                 <div>
                   <span class="c-id">{{ c.dispositivo_id }}</span>
                   <h4>{{ c.nombre_circuito || c.sector_id }}</h4>
-                  <small>{{ c.tipo }} • Cobertura: {{ c.area_cobertura_m2 || 250 }} m²</small>
+                  <small>{{ c.tipo }} • {{ c.area_cobertura_m2 || 250 }} m²</small>
                 </div>
                 <span class="c-status" [class.danger]="c.seguridad.intentos_no_autorizados >= 3">
                   {{ c.estado_actual }}
@@ -744,15 +849,15 @@
 
               <div class="security-details">
                 <div class="sec-row">
-                  <span>Sector / Cultivo:</span>
+                  <span>{{ ui.t('cir.secSector') }}</span>
                   <strong>{{ c.sector_id }} ({{ c.tipo_cultivo }})</strong>
                 </div>
                 <div class="sec-row">
-                  <span>IP Asignada:</span>
+                  <span>{{ ui.t('cir.secIp') }}</span>
                   <code>{{ c.seguridad.ip_asignada }}</code>
                 </div>
                 <div class="sec-row">
-                  <span>Token Autenticación:</span>
+                  <span>{{ ui.t('cir.secToken') }}</span>
                   <div class="token-box">
                     <code>{{ c.seguridad.token_autenticacion }}</code>
                     <button
@@ -760,18 +865,18 @@
                       class="btn-copy"
                       (click)="copiarTexto(c.seguridad.token_autenticacion, 'Token')"
                     >
-                      Copiar
+                      {{ ui.t('cir.copy') }}
                     </button>
                   </div>
                 </div>
                 <div class="sec-row">
-                  <span>Último Acceso Autorizado:</span>
+                  <span>{{ ui.t('cir.secLast') }}</span>
                   <strong>{{ c.seguridad.ultimo_acceso_autorizado }}</strong>
                 </div>
                 <div class="sec-row">
-                  <span>Intentos No Autorizados:</span>
+                  <span>{{ ui.t('cir.secIntrusions') }}</span>
                   <strong [class.rosy-bold]="c.seguridad.intentos_no_autorizados > 0">
-                    {{ c.seguridad.intentos_no_autorizados }} intentos bloqueados
+                    {{ c.seguridad.intentos_no_autorizados }} {{ ui.t('cir.blocked') }}
                   </strong>
                 </div>
               </div>
@@ -781,24 +886,164 @@
                   type="button"
                   class="btn-valve-toggle"
                   [class.close-mode]="c.valvula_abierta"
+                  [disabled]="!esp32EnLinea(c) || procesandoAccion"
+                  [title]="esp32EnLinea(c) ? 'Operar electroválvula' : 'Conecta el ESP32 físico para habilitar la válvula'"
                   (click)="toggleValvulaCircuito(c)"
                 >
-                  {{ c.valvula_abierta ? 'Cerrar Electroválvula' : 'Abrir Electroválvula' }}
+                  {{ c.valvula_abierta ? ui.t('dash.closeValve') : ui.t('dash.openValve') }}
                 </button>
                 <button type="button" class="btn-sec-action" (click)="verCodigoArduino(c)">
-                  Ver Código ESP32 (.ino)
+                  {{ ui.t('cir.viewIno') }}
+                </button>
+                <button type="button" class="btn-sec-action" (click)="cargarEdicionCircuito(c)">
+                  {{ ui.t('cir.editBtn') }}
                 </button>
                 <button type="button" class="btn-sec-action" (click)="rotarToken(c)">
-                  Rotar Token
+                  {{ ui.t('cir.rotateToken') }}
                 </button>
                 <button type="button" class="btn-sec-action warn" (click)="simularIntentoNoAutorizado(c)">
-                  Simular Intruso
+                  {{ ui.t('cir.simIntruder') }}
+                </button>
+                <button type="button" class="btn-sec-action warn" (click)="eliminarCircuito(c)">
+                  {{ ui.t('btn.delete') }}
                 </button>
               </div>
             </div>
           </div>
+          <ng-template #sinCircuitosMsg>
+            <div class="empty-nlp-state">
+              {{ ui.t('cir.emptyList') }}
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- PANEL HONEYPOT ICS/SCADA (Conpot + Dozzle) -->
+        <div class="card-block honeypot-card">
+          <div class="card-header-row">
+            <div>
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <h3>{{ ui.t('hp.title') }}</h3>
+                <button type="button" class="btn-help-icon" (click)="abrirAyuda('honeypot')">?</button>
+              </div>
+              <p class="helper-text" *ngIf="honeypotData?.configurado">
+                {{ ui.t('hp.descLinked') }} (<code>{{ honeypotData?.vm_ip }}</code>)
+              </p>
+              <p class="helper-text" *ngIf="!honeypotData?.configurado">
+                {{ ui.t('hp.descUnlinked') }}
+              </p>
+            </div>
+            <div class="honeypot-actions" *ngIf="honeypotData?.configurado">
+              <a
+                class="btn-outline-sm"
+                [href]="honeypotData?.dozzle_url"
+                target="_blank"
+                rel="noopener"
+              >
+                {{ ui.t('hp.openDozzle') }}
+              </a>
+              <button type="button" class="btn-outline-sm" (click)="toggleEditarHoneypot()">
+                {{ editandoHoneypot ? ui.t('hp.cancelEdit') : ui.t('hp.updateIp') }}
+              </button>
+              <button type="button" class="btn-solid-primary" (click)="simularSondeoHoneypot()">
+                {{ ui.t('hp.simProbe') }}
+              </button>
+              <button type="button" class="btn-sec-action warn" (click)="desvincularHoneypot()">
+                {{ ui.t('hp.unlink') }}
+              </button>
+            </div>
+          </div>
+
+          <ng-container *ngIf="honeypotData?.configurado && !editandoHoneypot; else configurarHoneypotForm">
+            <div class="honeypot-protocols">
+              <span class="kw-chip" *ngFor="let proto of honeypotData?.protocolos_activos">{{ proto }}</span>
+            </div>
+
+            <div class="honeypot-events-list" *ngIf="honeypotEventos.length > 0; else sinHoneypot">
+              <div class="honeypot-event-row" *ngFor="let ev of honeypotEventos">
+                <div class="ev-main">
+                  <div class="ev-top">
+                    <strong>{{ ev.protocolo }} (Puerto {{ ev.puerto_destino }})</strong>
+                    <span class="urgency-badge" [attr.data-urgency]="ev.severidad">{{ ev.severidad }}</span>
+                  </div>
+                  <p>{{ ev.detalle }}</p>
+                  <small>
+                    Origen: <code>{{ ev.ip_origen }}</code> • IoC: <strong>{{ ev.ioc_detectado }}</strong> • {{ ev.timestamp }}
+                  </small>
+                </div>
+              </div>
+            </div>
+            <ng-template #sinHoneypot>
+              <div class="empty-nlp-state">
+                {{ ui.t('hp.emptyEvents') }}
+              </div>
+            </ng-template>
+          </ng-container>
+
+          <ng-template #configurarHoneypotForm>
+            <div class="compact-form">
+              <div class="form-row-3">
+                <div>
+                  <label>{{ ui.t('hp.nodeName') }}</label>
+                  <input type="text" [(ngModel)]="honeypotForm.nombre_nodo" />
+                </div>
+                <div>
+                  <label>{{ ui.t('hp.vmIp') }}</label>
+                  <input type="text" [(ngModel)]="honeypotForm.vm_ip" placeholder="192.168.120.52" />
+                </div>
+                <div>
+                  <label>{{ ui.t('hp.ports') }}</label>
+                  <div style="display:flex;gap:0.5rem;">
+                    <input type="number" [(ngModel)]="honeypotForm.dozzle_port" placeholder="8080" />
+                    <input type="number" [(ngModel)]="honeypotForm.technodrome_port" placeholder="8800" />
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="btn-solid-primary" (click)="vincularHoneypot()">
+                {{ honeypotData?.configurado ? ui.t('hp.saveBtn') : ui.t('hp.linkBtn') }}
+              </button>
+            </div>
+          </ng-template>
         </div>
       </section>
     </main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR MÓVIL (Visible <= 1024px) -->
+    <nav class="mobile-bottom-nav">
+      <button type="button" [class.active]="vistaActiva === 'dashboard'" (click)="cambiarVista('dashboard')">
+        <strong>{{ ui.t('mnav.dashboard') }}</strong>
+        <small>{{ ui.t('mnav.dashboardSub') }}</small>
+      </button>
+      <button type="button" [class.active]="vistaActiva === 'riegos'" (click)="cambiarVista('riegos')">
+        <strong>{{ ui.t('mnav.riegos') }}</strong>
+        <small>{{ ui.t('mnav.riegosSub') }}</small>
+      </button>
+      <button type="button" [class.active]="vistaActiva === 'bitacoras'" (click)="cambiarVista('bitacoras')">
+        <strong>{{ ui.t('mnav.bitacoras') }}</strong>
+        <small>{{ ui.t('mnav.bitacorasSub') }}</small>
+      </button>
+      <button type="button" [class.active]="vistaActiva === 'circuitos'" (click)="cambiarVista('circuitos')">
+        <strong>{{ ui.t('mnav.circuitos') }}</strong>
+        <small>{{ ui.t('mnav.circuitosSub') }}</small>
+      </button>
+    </nav>
+
+    <!-- MODAL DE AYUDA AMIGABLE POR MÓDULO -->
+    <div class="help-modal-backdrop" *ngIf="ayudaActiva as topic" (click)="cerrarAyuda()">
+      <div class="help-modal-card" (click)="$event.stopPropagation()">
+        <div class="help-modal-head">
+          <span class="section-tag midnight">{{ ui.t('help.btn') }}</span>
+          <button type="button" class="btn-help-close" (click)="cerrarAyuda()">✕</button>
+        </div>
+        <h3>{{ ui.getHelp(topic).title }}</h3>
+        <p class="help-summary">{{ ui.getHelp(topic).summary }}</p>
+        <ol class="help-steps">
+          <li *ngFor="let step of ui.getHelp(topic).steps">{{ step }}</li>
+        </ol>
+        <div class="help-tip">{{ ui.getHelp(topic).tip }}</div>
+        <button type="button" class="btn-solid-primary" style="width:100%;" (click)="cerrarAyuda()">
+          {{ ui.t('help.close') }}
+        </button>
+      </div>
+    </div>
   </div>
 </ion-content>

@@ -1,12 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import type {
   BitacoraSensor,
   DashboardData,
   DispositivoSeguridad,
+  HoneypotEvento,
+  HoneypotResumenResponse,
   LecturaSensor,
   ProcesamientoIA,
   RutinaRiego,
@@ -26,6 +28,7 @@ export class AgroSmartService {
   private fallbackCircuitos: DispositivoSeguridad[] = [
     {
       _id: 'disp_001',
+      agricultor_id: 'AGR-UTC-01',
       dispositivo_id: 'ESP32-CIRCUITO-01',
       nombre_circuito: 'Circuito 1 — Guayaba y Maíz (Riego Rodado)',
       sector_id: 'Sector Norte - Parcela A1',
@@ -43,6 +46,7 @@ export class AgroSmartService {
     },
     {
       _id: 'disp_002',
+      agricultor_id: 'AGR-UTC-01',
       dispositivo_id: 'ESP32-CIRCUITO-02',
       nombre_circuito: 'Circuito 2 — Fresa y Jitomate NFT (Hidropónico)',
       sector_id: 'Invernadero Hidropónico B2',
@@ -60,6 +64,7 @@ export class AgroSmartService {
     },
     {
       _id: 'disp_003',
+      agricultor_id: 'AGR-UTC-02',
       dispositivo_id: 'ESP32-CIRCUITO-03',
       nombre_circuito: 'Circuito 3 — Hortalizas de Hoja (Cama Sustrato)',
       sector_id: 'Sector Sur - Parcela C1',
@@ -261,7 +266,10 @@ export class AgroSmartService {
           localStorage.setItem('agrosmart_token', res.access_token);
           localStorage.setItem('agrosmart_user', JSON.stringify(res.usuario));
         }),
-        catchError(() => {
+        catchError((err: HttpErrorResponse) => {
+          if (err.status !== 0) {
+            return throwError(() => err);
+          }
           this.backendConnected = false;
           const demoUser: UsuarioAgroSmart = {
             _id: 'usr_001',
@@ -274,6 +282,23 @@ export class AgroSmartService {
           localStorage.setItem('agrosmart_token', 'jwt_local_demo');
           localStorage.setItem('agrosmart_user', JSON.stringify(demoUser));
           return of({ access_token: 'jwt_local_demo', usuario: demoUser });
+        }),
+      );
+  }
+
+  register(payload: {
+    nombre: string;
+    email: string;
+    password: string;
+    rol: string;
+  }): Observable<{ access_token: string; usuario: UsuarioAgroSmart }> {
+    return this.http
+      .post<{ access_token: string; usuario: UsuarioAgroSmart }>(`${this.apiUrl}/auth/register`, payload)
+      .pipe(
+        tap((res) => {
+          this.backendConnected = true;
+          localStorage.setItem('agrosmart_token', res.access_token);
+          localStorage.setItem('agrosmart_user', JSON.stringify(res.usuario));
         }),
       );
   }
@@ -445,6 +470,10 @@ export class AgroSmartService {
       );
   }
 
+  eliminarRutina(rutinaId: string): Observable<{ eliminado: boolean }> {
+    return this.http.delete<{ eliminado: boolean }>(`${this.apiUrl}/rutinas/${rutinaId}`);
+  }
+
   // ==========================================================================
   // BITÁCORAS DE CAMPO Y DETECCIÓN DE PLAGAS (MINERÍA DE TEXTO)
   // ==========================================================================
@@ -477,6 +506,10 @@ export class AgroSmartService {
     );
   }
 
+  eliminarBitacora(bitacoraId: string): Observable<{ eliminado: boolean }> {
+    return this.http.delete<{ eliminado: boolean }>(`${this.apiUrl}/bitacoras/${bitacoraId}`);
+  }
+
   // ==========================================================================
   // CIRCUITOS IoT (ESP32) Y SEGURIDAD INFORMÁTICA
   // ==========================================================================
@@ -488,6 +521,7 @@ export class AgroSmartService {
     ip_asignada: string;
     tipo: string;
     area_cobertura_m2: number;
+    sensores?: string[];
   }): Observable<DispositivoSeguridad> {
     return this.http.post<DispositivoSeguridad>(`${this.apiUrl}/circuitos`, payload).pipe(
       catchError(() => {
@@ -569,6 +603,24 @@ export class AgroSmartService {
     );
   }
 
+  eliminarCircuito(dispositivoId: string): Observable<{ eliminado: boolean }> {
+    return this.http.delete<{ eliminado: boolean }>(`${this.apiUrl}/circuitos/${dispositivoId}`);
+  }
+
+  editarCircuito(
+    dispositivoId: string,
+    payload: {
+      nombre_circuito: string;
+      sector_id: string;
+      tipo_cultivo: string;
+      ip_asignada: string;
+      area_cobertura_m2: number;
+      sensores: string[];
+    },
+  ): Observable<DispositivoSeguridad> {
+    return this.http.put<DispositivoSeguridad>(`${this.apiUrl}/circuitos/${dispositivoId}`, payload);
+  }
+
   obtenerCodigoIno(
     dispositivoId: string,
   ): Observable<{ dispositivo_id: string; nombre_archivo: string; codigo_ino: string }> {
@@ -591,6 +643,49 @@ export class AgroSmartService {
           });
         }),
       );
+  }
+
+  // ==========================================================================
+  // HONEYPOT ICS/SCADA (Conpot + Dozzle)
+  // ==========================================================================
+  getHoneypotEventos(): Observable<HoneypotResumenResponse> {
+    return this.http.get<HoneypotResumenResponse>(`${this.apiUrl}/honeypot/eventos`).pipe(
+      catchError(() =>
+        of({
+          configurado: false,
+          nodo: '',
+          vm_ip: '',
+          dozzle_url: '',
+          technodrome_url: '',
+          protocolos_activos: [],
+          eventos: [],
+        }),
+      ),
+    );
+  }
+
+  guardarConfigHoneypot(payload: {
+    nombre_nodo: string;
+    vm_ip: string;
+    dozzle_port: number;
+    technodrome_port: number;
+  }): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/honeypot/config`, payload);
+  }
+
+  desvincularHoneypot(): Observable<unknown> {
+    return this.http.delete(`${this.apiUrl}/honeypot/config`);
+  }
+
+  simularEventoHoneypot(payload: {
+    ip_origen: string;
+    puerto_destino: number;
+    protocolo: string;
+    detalle: string;
+    severidad: string;
+    ioc_detectado: string;
+  }): Observable<HoneypotEvento> {
+    return this.http.post<HoneypotEvento>(`${this.apiUrl}/honeypot/ingestar`, payload);
   }
 
   private analizarTextoLocal(textoRaw: string): ProcesamientoIA {
@@ -632,30 +727,37 @@ export class AgroSmartService {
   }
 
   private buildFallbackDashboard(dispositivoId: string, tipoCultivo: string): DashboardData {
-    let lecs = [...this.fallbackLecturas];
+    const uid = this.getUsuarioActual().agricultor_id;
+    const misCircuitos = this.fallbackCircuitos.filter((c) => c.agricultor_id === uid);
+    const misIds = new Set(misCircuitos.map((c) => c.dispositivo_id));
+    let lecs = this.fallbackLecturas.filter((l) => misIds.has(l.dispositivo_id));
     if (dispositivoId !== 'todos') lecs = lecs.filter((l) => l.dispositivo_id === dispositivoId);
     if (tipoCultivo !== 'todos') lecs = lecs.filter((l) => l.tipo_cultivo === tipoCultivo);
+    const misRutinas = this.fallbackRutinas.filter((r) => !r.dispositivo_id || misIds.has(r.dispositivo_id));
+    const misBitacoras = this.fallbackBitacoras.filter((b) => b.agricultor_id === uid);
 
     return {
       resumen: {
-        total_circuitos: this.fallbackCircuitos.length,
-        valvulas_abiertas: this.fallbackCircuitos.filter((c) => c.valvula_abierta).length,
-        total_lecturas: this.fallbackLecturas.length,
-        rutinas_activas: this.fallbackRutinas.filter((r) => ['Programado', 'En Curso', 'Manual Activo'].includes(r.estado))
+        total_circuitos: misCircuitos.length,
+        valvulas_abiertas: misCircuitos.filter((c) => c.valvula_abierta).length,
+        total_lecturas: lecs.length,
+        rutinas_activas: misRutinas.filter((r) => ['Programado', 'En Curso', 'Manual Activo'].includes(r.estado))
           .length,
-        alertas_plagas_activas: this.fallbackBitacoras.filter((b) =>
+        alertas_plagas_activas: misBitacoras.filter((b) =>
           ['Alta', 'Crítica'].includes(b.procesamiento_ia.nivel_urgencia),
         ).length,
-        intentos_no_autorizados_totales: this.fallbackCircuitos.reduce(
+        intentos_no_autorizados_totales: misCircuitos.reduce(
           (acc, c) => acc + c.seguridad.intentos_no_autorizados,
           0,
         ),
+        honeypot_eventos_total: 4,
       },
-      ultima_lectura: lecs[0] || this.fallbackLecturas[0] || null,
+      ultima_lectura: lecs[0] || null,
       lecturas_recientes: lecs,
-      circuitos: this.fallbackCircuitos,
-      rutinas_recientes: this.fallbackRutinas,
-      bitacoras_recientes: this.fallbackBitacoras,
+      circuitos: misCircuitos,
+      rutinas_recientes: misRutinas,
+      bitacoras_recientes: misBitacoras,
+      honeypot_recientes: [],
       estado_ia: {
         plague_model_loaded: false,
         plague_model_path: 'ai_models/modelo_plagas_nlp.joblib',

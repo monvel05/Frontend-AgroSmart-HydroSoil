@@ -40,13 +40,16 @@ export interface SeguridadDispositivo {
 
 export interface DispositivoSeguridad {
   _id: string;
+  agricultor_id?: string;
   dispositivo_id: string;
   nombre_circuito?: string;
   sector_id?: string;
   tipo_cultivo?: 'rodado' | 'hidroponico' | string;
   estado_actual: string;
   valvula_abierta?: boolean;
+  ultimo_heartbeat_iot?: string;
   area_cobertura_m2?: number;
+  sensores?: string[];
   seguridad: SeguridadDispositivo;
   tipo: string;
 }
@@ -57,6 +60,10 @@ export interface LecturasDetalle {
   evaporacion_predicha: number;
   humedad_suelo: number;
   ph: number;
+  temperatura_amb?: number;
+  humedad_amb?: number;
+  lluvia_detectada?: boolean;
+  caudal_lpm?: number;
 }
 
 export interface UbicacionSensor {
@@ -66,6 +73,7 @@ export interface UbicacionSensor {
 
 export interface LecturaSensor {
   _id: string;
+  agricultor_id?: string;
   dispositivo_id: string;
   lecturas: LecturasDetalle;
   timestamp: string;
@@ -87,6 +95,7 @@ export interface ParametrosOptimizados {
 
 export interface RutinaRiego {
   _id: string;
+  agricultor_id?: string;
   algoritmo_utilizado: string;
   estado: 'Programado' | 'En Curso' | 'Manual Activo' | 'Completado' | 'Cancelado' | string;
   fecha_programada: string;
@@ -106,6 +115,29 @@ export interface EstadoModelosIA {
   irrigation_engine: string;
 }
 
+export interface HoneypotEvento {
+  _id: string;
+  timestamp: string;
+  ip_origen: string;
+  puerto_destino: number;
+  protocolo: string;
+  user_agent: string;
+  detalle: string;
+  severidad: 'Baja' | 'Media' | 'Alta' | 'Crítica' | string;
+  ioc_detectado: string;
+  nodo_honeypot?: string;
+}
+
+export interface HoneypotResumenResponse {
+  configurado?: boolean;
+  nodo: string;
+  vm_ip: string;
+  dozzle_url: string;
+  technodrome_url: string;
+  protocolos_activos: string[];
+  eventos: HoneypotEvento[];
+}
+
 export interface DashboardData {
   resumen: {
     total_circuitos: number;
@@ -114,12 +146,15 @@ export interface DashboardData {
     rutinas_activas: number;
     alertas_plagas_activas: number;
     intentos_no_autorizados_totales: number;
+    honeypot_eventos_total?: number;
   };
   ultima_lectura: LecturaSensor | null;
   lecturas_recientes: LecturaSensor[];
   circuitos: DispositivoSeguridad[];
   rutinas_recientes: RutinaRiego[];
   bitacoras_recientes: BitacoraSensor[];
+  honeypot_recientes?: HoneypotEvento[];
+  honeypot?: HoneypotResumenResponse;
   estado_ia: EstadoModelosIA;
   database_status: string;
 }
