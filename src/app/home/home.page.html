@@ -320,7 +320,7 @@
                   </small>
                   <small style="display:block;opacity:0.8;margin-top:2px;">
                     {{ ui.lang === 'en' ? 'Last signal:' : 'Última señal:' }} {{ formatearUltimoContacto(c.ultimo_heartbeat_iot) }}
-                    <span *ngIf="c.seguridad?.ip_asignada"> • IP: {{ c.seguridad.ip_asignada }}</span>
+                    <span *ngIf="c.seguridad.ip_asignada"> • IP: {{ c.seguridad.ip_asignada }}</span>
                   </small>
                 </div>
                 <div class="circuit-actions">
@@ -926,7 +926,7 @@
                 <button type="button" class="btn-help-icon" (click)="abrirAyuda('honeypot')">?</button>
               </div>
               <p class="helper-text" *ngIf="honeypotData?.configurado">
-                {{ ui.t('hp.descLinked') }} (<code>{{ honeypotData?.vm_ip }}</code>)
+                {{ ui.t('hp.descLinked') }} (<code>{{ honeypotData.vm_ip }}</code>)
               </p>
               <p class="helper-text" *ngIf="!honeypotData?.configurado">
                 {{ ui.t('hp.descUnlinked') }}
@@ -935,7 +935,7 @@
             <div class="honeypot-actions" *ngIf="honeypotData?.configurado">
               <a
                 class="btn-outline-sm"
-                [href]="honeypotData?.dozzle_url"
+                [href]="honeypotData.dozzle_url"
                 target="_blank"
                 rel="noopener"
               >
@@ -955,7 +955,7 @@
 
           <ng-container *ngIf="honeypotData?.configurado && !editandoHoneypot; else configurarHoneypotForm">
             <div class="honeypot-protocols">
-              <span class="kw-chip" *ngFor="let proto of honeypotData?.protocolos_activos">{{ proto }}</span>
+              <span class="kw-chip" *ngFor="let proto of honeypotData.protocolos_activos">{{ proto }}</span>
             </div>
 
             <div class="honeypot-events-list" *ngIf="honeypotEventos.length > 0; else sinHoneypot">
